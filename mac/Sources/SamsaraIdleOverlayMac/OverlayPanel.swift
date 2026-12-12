@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import OverlayCore
 
@@ -8,7 +9,11 @@ import OverlayCore
 final class OverlayPanelController {
     private let panel: NSPanel
     private let model: AppModel
-    private var contentHeight: CGFloat = 160
+    private let ui: OverlayUIState
+    private let openSettings: () -> Void
+    private let measureView: NSHostingView<OverlayView>
+    private let measureWidth: NSLayoutConstraint
+    private var expandObserver: AnyCancellable?
     /// Closed by the user: stays hidden until the current activity ends.
     private var dismissedThisSession = false
     /// Opened from the menu: stays open until closed.
@@ -19,6 +24,7 @@ final class OverlayPanelController {
 
     init(model: AppModel, openSettings: @escaping () -> Void) {
         self.model = model
+        self.openSettings = openSettings
         panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: Self.defaultWidth, height: 200),
             styleMask: [.titled, .fullSizeContentView, .resizable, .nonactivatingPanel, .utilityWindow],
@@ -38,20 +44,28 @@ final class OverlayPanelController {
         panel.isReleasedWhenClosed = false
         panel.minSize = NSSize(width: Self.minWidth, height: 120)
 
-        let view = OverlayView(
-            model: model,
-            onClose: { [weak self] in self?.dismiss() },
-            onSettings: openSettings,
-            onHeight: { [weak self] in self?.contentHeightChanged($0) })
+        let ui = OverlayUIState()
+        self.ui = ui
+        var close: () -> Void = {}
+        let view = OverlayView(model: model, onClose: { close() }, onSettings: openSettings, ui: ui)
         let hosting = NSHostingView(rootView: view)
         hosting.sizingOptions = []
         panel.contentView = hosting
+
+        measureView = NSHostingView(rootView: OverlayView(model: model, onClose: {}, onSettings: {}, ui: ui, measuring: true))
+        measureView.translatesAutoresizingMaskIntoConstraints = false
+        measureWidth = measureView.widthAnchor.constraint(equalToConstant: Self.defaultWidth)
+        measureWidth.isActive = true
+        close = { [weak self] in self?.dismiss() }
 
         if !panel.setFrameUsingName("OverlayPanel") {
             placeTopRight()
         }
         panel.setFrameAutosaveName("OverlayPanel")
         applyAppearance()
+        expandObserver = ui.$finishedExpanded.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.resizeToContent() }
+        }
     }
 
     var isVisible: Bool { panel.isVisible }
@@ -89,21 +103,25 @@ final class OverlayPanelController {
         } else if !shouldShow && panel.isVisible {
             panel.orderOut(nil)
         }
+        if panel.isVisible { resizeToContent() }
     }
 
     // MARK: Sizing
 
-    private func contentHeightChanged(_ height: CGFloat) {
-        guard abs(height - contentHeight) > 0.5 else { return }
-        contentHeight = height
-        resizeToContent()
+    /// Lays out the hidden, non-scrolling copy at the panel's width and returns its height.
+    private func measuredContentHeight() -> CGFloat {
+        measureView.appearance = panel.effectiveAppearance
+        measureView.rootView = OverlayView(model: model, onClose: {}, onSettings: {}, ui: ui, measuring: true)
+        measureWidth.constant = panel.frame.width
+        measureView.layoutSubtreeIfNeeded()
+        return ceil(measureView.fittingSize.height)
     }
 
     /// Fits the height to the rows, keeping the top edge in place; width stays as the user set it.
     private func resizeToContent() {
         let screen = panel.screen ?? NSScreen.main
         let maxHeight = (screen?.visibleFrame.height ?? 800) * 0.85
-        let height = min(max(contentHeight, 120), maxHeight)
+        let height = min(max(measuredContentHeight(), 120), maxHeight)
         var frame = panel.frame
         guard abs(frame.height - height) > 0.5 else { return }
         let top = frame.maxY

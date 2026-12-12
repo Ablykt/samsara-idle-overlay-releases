@@ -32,24 +32,20 @@ enum Palette {
     }
 }
 
-/// Reports the combined height of the overlay's fixed and scrolling parts.
-struct ContentHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
-}
-
-private extension View {
-    func reportHeight() -> some View {
-        background(GeometryReader { Color.clear.preference(key: ContentHeightKey.self, value: $0.size.height) })
-    }
+/// View state shared by the visible overlay and the hidden copy used to measure its height.
+final class OverlayUIState: ObservableObject {
+    @Published var finishedExpanded = false
 }
 
 struct OverlayView: View {
     @ObservedObject var model: AppModel
     var onClose: () -> Void
     var onSettings: () -> Void
-    var onHeight: (CGFloat) -> Void
-    @State private var finishedExpanded = false
+    @ObservedObject var ui: OverlayUIState
+    /// The hidden copy lays everything out without scrolling, so its fitting size is the content height.
+    var measuring = false
+
+    private var finishedExpanded: Bool { ui.finishedExpanded }
 
     private var snapshot: PresentationSnapshot { model.snapshot }
 
@@ -76,22 +72,25 @@ struct OverlayView: View {
             .padding(.horizontal, 12)
             .padding(.top, 10)
             .padding(.bottom, 8)
-            .reportHeight()
 
             Rectangle().fill(Palette.separator).frame(height: 1)
 
-            ScrollView(.vertical) {
-                sections
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .reportHeight()
+            if measuring {
+                sectionsPadded
+            } else {
+                ScrollView(.vertical) { sectionsPadded }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: measuring ? nil : .infinity, alignment: .top)
         .background(Palette.panel)
         .foregroundColor(Palette.mainText)
-        .onPreferenceChange(ContentHeightKey.self) { onHeight($0 + 1) }
+    }
+
+    private var sectionsPadded: some View {
+        sections
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Header
@@ -228,7 +227,7 @@ struct OverlayView: View {
     private func finished(count: Int, dupes: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Button {
-                finishedExpanded.toggle()
+                ui.finishedExpanded.toggle()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: finishedExpanded ? "chevron.down" : "chevron.right")
