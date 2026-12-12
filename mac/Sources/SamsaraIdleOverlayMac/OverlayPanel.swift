@@ -117,11 +117,17 @@ final class OverlayPanelController {
         return ceil(measureView.fittingSize.height)
     }
 
+    /// The transparent title bar still takes room at the top: SwiftUI lays the visible overlay out
+    /// below it, but the hidden copy has no title bar, so its height leaves that room out.
+    private var titlebarHeight: CGFloat {
+        max(0, panel.frame.height - panel.contentLayoutRect.height)
+    }
+
     /// Fits the height to the rows, keeping the top edge in place; width stays as the user set it.
     private func resizeToContent() {
         let screen = panel.screen ?? NSScreen.main
         let maxHeight = (screen?.visibleFrame.height ?? 800) * 0.85
-        let height = min(max(measuredContentHeight(), 120), maxHeight)
+        let height = min(max(measuredContentHeight() + titlebarHeight, 120), maxHeight)
         var frame = panel.frame
         guard abs(frame.height - height) > 0.5 else { return }
         let top = frame.maxY
