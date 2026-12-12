@@ -48,6 +48,9 @@ enum SamsaraIdleOverlayApp {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
     private let model = AppModel()
+    private let updater = Updater()
+    private var notifiedUpdateBuild: Int?
+    private static let updateCategory = "update"
     private var overlay: OverlayPanelController!
     private var statusItem: NSStatusItem!
     private var settingsWindow: NSWindow?
@@ -75,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         model.onAlert = { [weak self] title, body, isStop in self?.postAlert(title: title, body: body, isStop: isStop) }
         model.onRefresh = { [weak self] in self?.modelRefreshed() }
         model.start()
+        updater.onChange = { [weak self] in self?.updateAvailabilityChanged() }
+        updater.start()
 
         if !model.hasToken { showSettings() }
     }
@@ -132,6 +137,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if updater.isInstalling {
+            menu.addItem(disabled("Installing update…"))
+            menu.addItem(.separator())
+        } else if let update = updater.available {
+            menu.addItem(item("Update to build \(update.build)…", #selector(installUpdate)))
+            menu.addItem(.separator())
+        }
         let idle = model.snapshot.activeRows.count
         let stopped = model.snapshot.stopRows.count
         menu.addItem(disabled("\(idle) idling · \(stopped) stopped outside a yard"))
@@ -152,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             menu.addItem(item("Show Overlay", #selector(showOverlay)))
         }
         menu.addItem(item("Settings…", #selector(openSettings), key: ","))
+        menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
         menu.addItem(.separator())
         menu.addItem(item("Quit Samsara Idle Overlay", #selector(quit), key: "q"))
     }
@@ -201,6 +214,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     @objc private func hideOverlay() { overlay.dismiss() }
     @objc private func openSettings() { showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func checkForUpdates() { updater.check(userInitiated: true) }
+    @objc private func installUpdate() {
+        if let update = updater.available { updater.promptToInstall(update) }
+    }
+
+    /// Mentions a newly found build once, as a notification; the menu keeps an Update item until it is installed.
+    private func updateAvailabilityChanged() {
+        guard let update = updater.available, update.build != notifiedUpdateBuild else { return }
+        notifiedUpdateBuild = update.build
+        let content = UNMutableNotificationContent()
+        content.title = "Update available"
+        content.body = "Build \(update.build) is ready. Click to update."
+        content.categoryIdentifier = Self.updateCategory
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "update-\(update.build)", content: content, trigger: nil))
+    }
 
     // MARK: Settings
 
@@ -252,8 +280,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
+        let category = response.notification.request.content.categoryIdentifier
         Task { @MainActor in
-            self.overlay.showPinned()
+            if category == Self.updateCategory {
+                self.installUpdate()
+            } else {
+                self.overlay.showPinned()
+            }
             completionHandler()
         }
     }

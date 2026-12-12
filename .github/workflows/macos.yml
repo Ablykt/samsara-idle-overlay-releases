@@ -12,7 +12,8 @@ on:
         default: "1.0.0"
 
 permissions:
-  contents: read
+  # Write access lets a successful build publish itself as a Mac pre-release for the in-app updater.
+  contents: write
 
 jobs:
   build:
@@ -31,7 +32,7 @@ jobs:
 
       - name: Build app
         working-directory: mac
-        run: scripts/build-app.sh "${{ github.event.inputs.version || '1.0.0' }}"
+        run: scripts/build-app.sh "${{ github.event.inputs.version || '1.0.0' }}" "${{ github.run_number }}"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -40,3 +41,22 @@ jobs:
             mac/dist/SamsaraIdleOverlay-macOS-arm64.zip
             mac/dist/SamsaraIdleOverlay-macOS-arm64.dmg
           if-no-files-found: error
+
+      # The app checks for releases tagged mac-build-<number> and offers the newest as an update.
+      # They are pre-releases so the Windows updater, which only reads full releases, never sees them.
+      - name: Publish Mac pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: mac-build-${{ github.run_number }}
+          VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+        run: |
+          NOTES="$(git log -1 --pretty=%B "$GITHUB_SHA")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" mac/dist/SamsaraIdleOverlay-macOS-arm64.zip mac/dist/SamsaraIdleOverlay-macOS-arm64.dmg --clobber
+          else
+            gh release create "$TAG" \
+              mac/dist/SamsaraIdleOverlay-macOS-arm64.zip mac/dist/SamsaraIdleOverlay-macOS-arm64.dmg \
+              --prerelease --target "$GITHUB_SHA" \
+              --title "Samsara Idle Overlay for Mac $VERSION (build ${{ github.run_number }})" \
+              --notes "$NOTES"
+          fi

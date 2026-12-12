@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Builds "Samsara Idle Overlay.app" for Apple Silicon and packages it as a zip and a dmg.
-# Run on macOS with Xcode command line tools: mac/scripts/build-app.sh [version]
+# Run on macOS with Xcode command line tools: mac/scripts/build-app.sh [version] [build-number]
+# The build number is what the in-app updater compares, so each published build needs a higher one.
 set -euo pipefail
 
 VERSION="${1:-1.0.0}"
+BUILD="${2:-0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist"
 APP_NAME="Samsara Idle Overlay"
@@ -28,7 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>SamsaraIdleOverlay</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
