@@ -103,18 +103,18 @@ public enum Wording {
         value.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 
-    static func truncate(_ value: String, _ maxLength: Int) -> String {
+    public static func truncate(_ value: String, _ maxLength: Int) -> String {
         if maxLength <= 0 { return "" }
         if value.count <= maxLength { return value }
         if maxLength == 1 { return "…" }
         return String(value.prefix(maxLength - 1)) + "…"
     }
 
-    static func coordinates(_ point: GeoPoint) -> String {
+    public static func coordinates(_ point: GeoPoint) -> String {
         String(format: "%.5f, %.5f", locale: Locale(identifier: "en_US_POSIX"), point.latitude, point.longitude)
     }
 
-    static func joinNames(_ names: [String]) -> String {
+    public static func joinNames(_ names: [String]) -> String {
         switch names.count {
         case 0: return ""
         case 1: return names[0]
