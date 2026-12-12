@@ -1,0 +1,42 @@
+name: macOS app
+
+on:
+  push:
+    paths:
+      - "mac/**"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number for the app bundle"
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          swift --version
+          uname -m
+
+      - name: Test core logic
+        working-directory: mac
+        run: swift test
+
+      - name: Build app
+        working-directory: mac
+        run: scripts/build-app.sh "${{ github.event.inputs.version || '1.0.0' }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamsaraIdleOverlay-macOS-arm64
+          path: |
+            mac/dist/SamsaraIdleOverlay-macOS-arm64.zip
+            mac/dist/SamsaraIdleOverlay-macOS-arm64.dmg
+          if-no-files-found: error
