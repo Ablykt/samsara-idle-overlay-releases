@@ -25,7 +25,19 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Samsara") {
-                SecureField(model.hasToken ? "Saved in Keychain – paste to replace" : "Paste API token", text: $tokenInput)
+                HStack {
+                    SecureField(model.hasToken ? "Saved in Keychain – paste to replace" : "Paste API token", text: $tokenInput)
+                    Button("Paste") {
+                        if let text = NSPasteboard.general.string(forType: .string) {
+                            tokenInput = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        }
+                    }
+                    .help("Paste the API token from the clipboard")
+                }
+                if !tokenInput.isEmpty {
+                    Text("Token entered (\(tokenInput.count) characters). Click Save to use it.")
+                        .font(.caption).foregroundColor(.secondary)
+                }
                 HStack {
                     Text(model.status.label).foregroundColor(.secondary)
                     Spacer()
