@@ -63,6 +63,7 @@ final class OverlayPanelController {
         }
         panel.setFrameAutosaveName("OverlayPanel")
         applyAppearance()
+        applyOpacity()
         expandObserver = ui.$finishedExpanded.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.resizeToContent() }
         }
@@ -89,6 +90,13 @@ final class OverlayPanelController {
         case .light: panel.appearance = NSAppearance(named: .aqua)
         case .dark: panel.appearance = NSAppearance(named: .darkAqua)
         }
+    }
+
+    /// Sets how see-through the whole overlay is: the saved setting, or a preview from the Settings slider.
+    func applyOpacity(_ preview: Double? = nil) {
+        let range = AppSettings.opacityRange
+        let value = min(max(preview ?? model.settings.overlayOpacity, range.lowerBound), range.upperBound)
+        panel.alphaValue = CGFloat(value)
     }
 
     /// Called after every model refresh.

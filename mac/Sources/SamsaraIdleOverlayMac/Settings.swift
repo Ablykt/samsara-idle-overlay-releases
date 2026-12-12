@@ -24,10 +24,13 @@ struct AppSettings: Codable, Equatable {
     var stopAlertsEnabled = true
     var alertSound = true
     var showOverlayAutomatically = true
+    /// How opaque the overlay window is, from 30% (mostly see-through) to 100%.
+    var overlayOpacity = 1.0
 
     static let thresholdRange = 1...240
     static let stoppedThresholdRange = 1...240
     static let postIdleRange = 1...60
+    static let opacityRange = 0.3...1.0
 
     init() {}
 
@@ -44,6 +47,7 @@ struct AppSettings: Codable, Equatable {
         stopAlertsEnabled = try c.decodeIfPresent(Bool.self, forKey: .stopAlertsEnabled) ?? d.stopAlertsEnabled
         alertSound = try c.decodeIfPresent(Bool.self, forKey: .alertSound) ?? d.alertSound
         showOverlayAutomatically = try c.decodeIfPresent(Bool.self, forKey: .showOverlayAutomatically) ?? d.showOverlayAutomatically
+        overlayOpacity = try c.decodeIfPresent(Double.self, forKey: .overlayOpacity) ?? d.overlayOpacity
     }
 
     func clamped() -> AppSettings {
@@ -51,6 +55,7 @@ struct AppSettings: Codable, Equatable {
         s.thresholdMinutes = min(max(s.thresholdMinutes, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
         s.stoppedThresholdMinutes = min(max(s.stoppedThresholdMinutes, Self.stoppedThresholdRange.lowerBound), Self.stoppedThresholdRange.upperBound)
         s.postIdleDisplayMinutes = min(max(s.postIdleDisplayMinutes, Self.postIdleRange.lowerBound), Self.postIdleRange.upperBound)
+        s.overlayOpacity = min(max(s.overlayOpacity, Self.opacityRange.lowerBound), Self.opacityRange.upperBound)
         s.exemptPlaceNames = s.exemptPlaceNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         return s
     }

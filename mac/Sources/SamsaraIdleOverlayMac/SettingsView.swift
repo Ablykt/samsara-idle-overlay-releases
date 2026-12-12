@@ -6,6 +6,8 @@ import OverlayCore
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     var onTestAlert: () -> Void
+    /// Shows an opacity on the overlay while the slider moves; closing the window restores the saved value.
+    var onPreviewOpacity: (Double) -> Void
     var onClose: () -> Void
 
     @State private var draft: AppSettings
@@ -14,9 +16,10 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
-    init(model: AppModel, onTestAlert: @escaping () -> Void, onClose: @escaping () -> Void) {
+    init(model: AppModel, onTestAlert: @escaping () -> Void, onPreviewOpacity: @escaping (Double) -> Void, onClose: @escaping () -> Void) {
         self.model = model
         self.onTestAlert = onTestAlert
+        self.onPreviewOpacity = onPreviewOpacity
         self.onClose = onClose
         _draft = State(initialValue: model.settings)
         _exemptText = State(initialValue: model.settings.exemptPlaceNames.joined(separator: "\n"))
@@ -83,6 +86,15 @@ struct SettingsView: View {
                 Toggle("Show the overlay automatically when trucks are active", isOn: $draft.showOverlayAutomatically)
                 Picker("Appearance", selection: $draft.appearance) {
                     ForEach(AppearancePreference.allCases) { Text($0.label).tag($0) }
+                }
+                LabeledContent("Overlay opacity") {
+                    HStack {
+                        Slider(value: $draft.overlayOpacity, in: AppSettings.opacityRange)
+                            .onChange(of: draft.overlayOpacity) { onPreviewOpacity($0) }
+                        Text("\(Int((draft.overlayOpacity * 100).rounded()))%")
+                            .monospacedDigit()
+                            .frame(width: 40, alignment: .trailing)
+                    }
                 }
                 Toggle("Play a sound with alerts", isOn: $draft.alertSound)
                 Toggle("Open at login", isOn: $launchAtLogin)

@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private var statusItem: NSStatusItem!
     private var settingsWindow: NSWindow?
     private var lastAppearance: AppearancePreference?
+    private var lastOpacity: Double?
     private var currentSymbol = "truck.box"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -81,6 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if lastAppearance != model.settings.appearance {
             lastAppearance = model.settings.appearance
             overlay.applyAppearance()
+        }
+        if lastOpacity != model.settings.overlayOpacity {
+            lastOpacity = model.settings.overlayOpacity
+            overlay.applyOpacity()
         }
         overlay.update()
         let idle = model.snapshot.activeRows.count
@@ -150,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             onTestAlert: { [weak self] in
                 self?.postAlert(title: "Test alert", body: "Alerts from Samsara Idle Overlay will look like this.", isStop: false)
             },
+            onPreviewOpacity: { [weak self] value in self?.overlay.applyOpacity(value) },
             onClose: { [weak self] in self?.settingsWindow?.close() })
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Samsara Idle Overlay Settings"
@@ -157,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         window.isReleasedWhenClosed = false
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.settingsWindow = nil }
+            MainActor.assumeIsolated { self?.settingsWindow = nil; self?.overlay.applyOpacity() }
         }
         settingsWindow = window
         NSApp.activate(ignoringOtherApps: true)
