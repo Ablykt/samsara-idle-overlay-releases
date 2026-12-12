@@ -103,7 +103,8 @@ final class OverlayPanelController {
     func update() {
         let active = model.snapshot.isVisible
         if !active { dismissedThisSession = false }
-        let shouldShow = pinnedOpen || (active && model.settings.showOverlayAutomatically && !dismissedThisSession)
+        let automatic = model.settings.truckDisplay.usesWindow && model.settings.showOverlayAutomatically
+        let shouldShow = pinnedOpen || (active && automatic && !dismissedThisSession)
         if shouldShow && !panel.isVisible {
             ensureOnScreen()
             resizeToContent()

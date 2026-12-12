@@ -14,6 +14,21 @@ enum AppearancePreference: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Where active trucks are shown.
+enum TruckDisplay: String, Codable, CaseIterable, Identifiable {
+    case window, menuBar, both
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .window: return "Floating window"
+        case .menuBar: return "Menu bar"
+        case .both: return "Both"
+        }
+    }
+    var usesMenuBar: Bool { self != .window }
+    var usesWindow: Bool { self != .menuBar }
+}
+
 struct AppSettings: Codable, Equatable {
     var thresholdMinutes = 5
     var stoppedThresholdMinutes = 10
@@ -26,6 +41,7 @@ struct AppSettings: Codable, Equatable {
     var showOverlayAutomatically = true
     /// How opaque the overlay window is, from 30% (mostly see-through) to 100%.
     var overlayOpacity = 1.0
+    var truckDisplay = TruckDisplay.window
 
     static let thresholdRange = 1...240
     static let stoppedThresholdRange = 1...240
@@ -48,6 +64,7 @@ struct AppSettings: Codable, Equatable {
         alertSound = try c.decodeIfPresent(Bool.self, forKey: .alertSound) ?? d.alertSound
         showOverlayAutomatically = try c.decodeIfPresent(Bool.self, forKey: .showOverlayAutomatically) ?? d.showOverlayAutomatically
         overlayOpacity = try c.decodeIfPresent(Double.self, forKey: .overlayOpacity) ?? d.overlayOpacity
+        truckDisplay = try c.decodeIfPresent(TruckDisplay.self, forKey: .truckDisplay) ?? d.truckDisplay
     }
 
     func clamped() -> AppSettings {

@@ -83,7 +83,11 @@ struct SettingsView: View {
             }
 
             Section("Overlay and alerts") {
+                Picker("Show active trucks in", selection: $draft.truckDisplay) {
+                    ForEach(TruckDisplay.allCases) { Text($0.label).tag($0) }
+                }
                 Toggle("Show the overlay automatically when trucks are active", isOn: $draft.showOverlayAutomatically)
+                    .disabled(!draft.truckDisplay.usesWindow)
                 Picker("Appearance", selection: $draft.appearance) {
                     ForEach(AppearancePreference.allCases) { Text($0.label).tag($0) }
                 }
