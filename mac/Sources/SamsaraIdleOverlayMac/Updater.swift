@@ -120,7 +120,7 @@ final class Updater {
             do {
                 let newApp = try await Self.download(update)
                 try Self.replaceRunningApp(with: newApp)
-                Self.relaunch()
+                Self.relaunch(build: update.build)
             } catch {
                 isInstalling = false
                 onChange?()
@@ -153,16 +153,24 @@ final class Updater {
         try? run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", current.path])
     }
 
-    /// Starts the new copy once this one has quit.
-    private static func relaunch() {
-        let path = Bundle.main.bundleURL.path
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let script = "while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\""
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script, path]
-        try? process.run()
-        NSApp.terminate(nil)
+    /// Has Launch Services start the new copy, then quits this one. A helper process left to
+    /// reopen the app after it quit didn't survive the quit, so the app stayed closed.
+    private static func relaunch(build: Int) {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        config.activates = false
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+            DispatchQueue.main.async {
+                if error != nil {
+                    let alert = NSAlert()
+                    alert.messageText = "Build \(build) is installed"
+                    alert.informativeText = "Open Samsara Idle Overlay from Applications to start it."
+                    NSApp.activate(ignoringOtherApps: true)
+                    alert.runModal()
+                }
+                NSApp.terminate(nil)
+            }
+        }
     }
 
     private static func run(_ tool: String, _ arguments: [String]) throws {
