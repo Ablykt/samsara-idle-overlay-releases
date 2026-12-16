@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         button.appearsDisabled = model.status == .retrying || model.status == .dataDelayed
         let symbol = problem ? "exclamationmark.triangle" : "truck.box"
 
-        let (chips, more) = MenuBarChips.chips(for: model.snapshot)
+        let (chips, more) = MenuBarChips.chips(for: model.snapshot, settings: model.settings)
         if model.settings.truckDisplay.usesMenuBar && !chips.isEmpty {
             if chips != shownChips || more != shownMore || symbol != currentSymbol || !showingChips {
                 shownChips = chips
@@ -153,9 +153,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         }
         if model.settings.truckDisplay.usesMenuBar {
             addTruckSection(to: menu, title: "Currently idling",
-                            rows: model.snapshot.activeRows.map { ($0.vehicleName, $0.placeName, $0.duration) }, isStop: false)
+                            rows: model.snapshot.activeRows.map { ($0.vehicleName, $0.placeName, $0.duration) }, isStop: false,
+                            rules: model.settings.idleColorRules)
             addTruckSection(to: menu, title: "Stopped outside a yard",
-                            rows: model.snapshot.stopRows.map { ($0.vehicleName, $0.placeName, $0.duration) }, isStop: true)
+                            rows: model.snapshot.stopRows.map { ($0.vehicleName, $0.placeName, $0.duration) }, isStop: true,
+                            rules: model.settings.stopColorRules)
         }
         menu.addItem(.separator())
         if overlay.isVisible {
@@ -170,14 +172,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     }
 
     /// One row per truck: name and time on the first line, place below. Clicking one opens the overlay.
-    private func addTruckSection(to menu: NSMenu, title: String, rows: [(name: String, place: String, duration: TimeInterval)], isStop: Bool) {
+    private func addTruckSection(to menu: NSMenu, title: String, rows: [(name: String, place: String, duration: TimeInterval)], isStop: Bool,
+                                 rules: [ColorRule]) {
         guard !rows.isEmpty else { return }
         menu.addItem(.separator())
         menu.addItem(disabled(title))
         let paragraph = NSMutableParagraphStyle()
         paragraph.tabStops = [NSTextTab(textAlignment: .right, location: 300)]
-        let accent = isStop ? NSColor.systemBlue : NSColor.systemOrange
         for row in rows.sorted(by: { $0.duration > $1.duration }) {
+            let accent = rules.color(for: row.duration)?.menuColor ?? (isStop ? NSColor.systemBlue : NSColor.systemOrange)
             let text = NSMutableAttributedString(
                 string: row.name,
                 attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .paragraphStyle: paragraph])

@@ -157,9 +157,10 @@ struct OverlayView: View {
             if !snapshot.activeRows.isEmpty {
                 section("Currently idling", "Over \(minutes(model.settings.thresholdMinutes)) · total idle time") {
                     ForEach(snapshot.activeRows, id: \.vehicleId) { row in
+                        let rule = model.settings.idleColorRules.color(for: row.duration)
                         activeRow(name: row.vehicleName, id: row.vehicleId, duplicate: dupes.contains(row.vehicleName),
                                   place: row.placeName, duration: row.duration,
-                                  pill: Palette.idlePill, pillText: Palette.idlePillText,
+                                  pill: rule?.pill ?? Palette.idlePill, pillText: rule?.pillTextColor ?? Palette.idlePillText,
                                   state: "Currently idling", durationLabel: "Idle duration")
                     }
                 }
@@ -167,9 +168,10 @@ struct OverlayView: View {
             if !snapshot.stopRows.isEmpty {
                 section("Stopped outside a yard", "Engine off over \(minutes(model.settings.stoppedThresholdMinutes))") {
                     ForEach(snapshot.stopRows, id: \.vehicleId) { row in
+                        let rule = model.settings.stopColorRules.color(for: row.duration)
                         activeRow(name: row.vehicleName, id: row.vehicleId, duplicate: dupes.contains(row.vehicleName),
                                   place: row.placeName, duration: row.duration,
-                                  pill: Palette.stopPill, pillText: Palette.stopPillText,
+                                  pill: rule?.pill ?? Palette.stopPill, pillText: rule?.pillTextColor ?? Palette.stopPillText,
                                   state: "Stopped outside a yard", durationLabel: "Engine off")
                     }
                 }

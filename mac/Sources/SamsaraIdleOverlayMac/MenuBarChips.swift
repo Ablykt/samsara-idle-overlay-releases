@@ -6,17 +6,21 @@ struct TruckChip: Equatable {
     var label: String
     var time: String
     var isStop: Bool
+    /// A colour from the time rules, or nil for the usual amber / blue.
+    var color: ColorChoice?
 }
 
 /// Draws the menu bar item: a symbol, then one coloured chip per active truck
-/// (amber for idling, blue for stopped), longest first, then "+N" for the rest.
+/// (amber for idling, blue for stopped, or the colour the time rules pick), longest first, then "+N" for the rest.
 enum MenuBarChips {
     static let maxChips = 3
 
     /// The trucks to show, longest first, and how many more did not fit.
-    static func chips(for snapshot: PresentationSnapshot) -> (chips: [TruckChip], more: Int) {
-        let idle = snapshot.activeRows.map { (duration: $0.duration, chip: TruckChip(label: shortName($0.vehicleName), time: "", isStop: false)) }
-        let stops = snapshot.stopRows.map { (duration: $0.duration, chip: TruckChip(label: shortName($0.vehicleName), time: "", isStop: true)) }
+    static func chips(for snapshot: PresentationSnapshot, settings: AppSettings) -> (chips: [TruckChip], more: Int) {
+        let idle = snapshot.activeRows.map { (duration: $0.duration, chip: TruckChip(label: shortName($0.vehicleName), time: "", isStop: false,
+                                                                       color: settings.idleColorRules.color(for: $0.duration))) }
+        let stops = snapshot.stopRows.map { (duration: $0.duration, chip: TruckChip(label: shortName($0.vehicleName), time: "", isStop: true,
+                                                                     color: settings.stopColorRules.color(for: $0.duration))) }
         let all = (idle + stops).sorted { $0.duration > $1.duration }.map { entry -> TruckChip in
             var chip = entry.chip
             chip.time = DurationText.clock(entry.duration)
@@ -61,7 +65,8 @@ enum MenuBarChips {
             for (index, chip) in chips.enumerated() {
                 x += gap
                 let rect = NSRect(x: x, y: (barHeight - chipHeight) / 2, width: widths[index], height: chipHeight)
-                let colors = palette(isStop: chip.isStop, dark: dark)
+                let colors = chip.color.map { (fill: $0.pillFill(dark: dark), text: $0.pillText(dark: dark)) }
+                    ?? palette(isStop: chip.isStop, dark: dark)
                 colors.fill.setFill()
                 NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: colors.text]

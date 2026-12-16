@@ -67,6 +67,10 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Idle time colors") {
+                ColorRulesEditor(rules: $draft.idleColorRules, usualColor: "amber", startMinutes: draft.thresholdMinutes)
+            }
+
             Section("Stopped trucks") {
                 Stepper(value: $draft.stoppedThresholdMinutes, in: AppSettings.stoppedThresholdRange) {
                     Text("Show and alert after \(draft.stoppedThresholdMinutes) min engine off")
@@ -80,6 +84,10 @@ struct SettingsView: View {
                         .frame(height: 60)
                         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                 }
+            }
+
+            Section("Engine-off time colors") {
+                ColorRulesEditor(rules: $draft.stopColorRules, usualColor: "blue", startMinutes: draft.stoppedThresholdMinutes)
             }
 
             Section("Overlay and alerts") {

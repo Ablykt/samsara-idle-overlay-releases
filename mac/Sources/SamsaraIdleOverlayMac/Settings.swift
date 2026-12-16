@@ -42,6 +42,9 @@ struct AppSettings: Codable, Equatable {
     /// How opaque the overlay window is, from 30% (mostly see-through) to 100%.
     var overlayOpacity = 1.0
     var truckDisplay = TruckDisplay.window
+    /// Colours by time: from each rule's minutes on, a truck shows in its colour. Empty keeps amber / blue.
+    var idleColorRules: [ColorRule] = []
+    var stopColorRules: [ColorRule] = []
 
     static let thresholdRange = 1...240
     static let stoppedThresholdRange = 1...240
@@ -65,6 +68,8 @@ struct AppSettings: Codable, Equatable {
         showOverlayAutomatically = try c.decodeIfPresent(Bool.self, forKey: .showOverlayAutomatically) ?? d.showOverlayAutomatically
         overlayOpacity = try c.decodeIfPresent(Double.self, forKey: .overlayOpacity) ?? d.overlayOpacity
         truckDisplay = try c.decodeIfPresent(TruckDisplay.self, forKey: .truckDisplay) ?? d.truckDisplay
+        idleColorRules = try c.decodeIfPresent([ColorRule].self, forKey: .idleColorRules) ?? d.idleColorRules
+        stopColorRules = try c.decodeIfPresent([ColorRule].self, forKey: .stopColorRules) ?? d.stopColorRules
     }
 
     func clamped() -> AppSettings {
@@ -72,6 +77,8 @@ struct AppSettings: Codable, Equatable {
         s.thresholdMinutes = min(max(s.thresholdMinutes, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
         s.stoppedThresholdMinutes = min(max(s.stoppedThresholdMinutes, Self.stoppedThresholdRange.lowerBound), Self.stoppedThresholdRange.upperBound)
         s.postIdleDisplayMinutes = min(max(s.postIdleDisplayMinutes, Self.postIdleRange.lowerBound), Self.postIdleRange.upperBound)
+        s.idleColorRules = s.idleColorRules.cleaned()
+        s.stopColorRules = s.stopColorRules.cleaned()
         s.overlayOpacity = min(max(s.overlayOpacity, Self.opacityRange.lowerBound), Self.opacityRange.upperBound)
         s.exemptPlaceNames = s.exemptPlaceNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         return s
