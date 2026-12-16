@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         menu.addItem(disabled(title))
         let paragraph = NSMutableParagraphStyle()
         paragraph.tabStops = [NSTextTab(textAlignment: .right, location: 300)]
-        let accent = isStop ? NSColor.systemRed : NSColor.systemOrange
+        let accent = isStop ? NSColor.systemBlue : NSColor.systemOrange
         for row in rows.sorted(by: { $0.duration > $1.duration }) {
             let text = NSMutableAttributedString(
                 string: row.name,

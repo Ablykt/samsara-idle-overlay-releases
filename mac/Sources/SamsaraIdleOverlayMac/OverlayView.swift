@@ -15,9 +15,9 @@ enum Palette {
     static let idleAccent = dynamic(0x854F0B, 0xFAC775)
     static let idlePill = dynamic(0xFAEEDA, 0x633806)
     static let idlePillText = dynamic(0x633806, 0xFAC775)
-    static let stopAccent = dynamic(0xA32D2D, 0xF09595)
-    static let stopPill = dynamic(0xFCEBEB, 0x791F1F)
-    static let stopPillText = dynamic(0x791F1F, 0xF7C1C1)
+    static let stopAccent = dynamic(0x1D6FE0, 0x7FB2FF)
+    static let stopPill = dynamic(0xE3EEFF, 0x123F80)
+    static let stopPillText = dynamic(0x0B3D91, 0xCFE0FF)
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

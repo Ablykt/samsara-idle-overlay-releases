@@ -9,7 +9,7 @@ struct TruckChip: Equatable {
 }
 
 /// Draws the menu bar item: a symbol, then one coloured chip per active truck
-/// (amber for idling, red for stopped), longest first, then "+N" for the rest.
+/// (amber for idling, blue for stopped), longest first, then "+N" for the rest.
 enum MenuBarChips {
     static let maxChips = 3
 
@@ -102,8 +102,8 @@ enum MenuBarChips {
         switch (isStop, dark) {
         case (false, false): return (rgb(0xFAEEDA), rgb(0x633806))
         case (false, true): return (rgb(0x633806), rgb(0xFAC775))
-        case (true, false): return (rgb(0xFCEBEB), rgb(0x791F1F))
-        case (true, true): return (rgb(0x791F1F), rgb(0xF7C1C1))
+        case (true, false): return (rgb(0xE3EEFF), rgb(0x0B3D91))
+        case (true, true): return (rgb(0x123F80), rgb(0xCFE0FF))
         }
     }
 
